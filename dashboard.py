@@ -32,10 +32,10 @@ def _brand(name, default):
     return v or default
 
 
-def _logo_uri():
-    """Læser assets/logo.(png|svg|jpg|webp) og indlejrer den i siden. Tom, hvis der ikke er en logofil."""
+def _logo_uri(base="logo"):
+    """Læser assets/<base>.(png|svg|jpg|webp) og indlejrer den i siden. Tom, hvis der ikke er en logofil."""
     for ext, mime in (("svg", "image/svg+xml"), ("png", "image/png"), ("jpg", "image/jpeg"), ("webp", "image/webp")):
-        f = Path(__file__).parent / "assets" / f"logo.{ext}"
+        f = Path(__file__).parent / "assets" / f"{base}.{ext}"
         if f.exists():
             return f"data:{mime};base64," + base64.b64encode(f.read_bytes()).decode()
     return ""
@@ -43,7 +43,9 @@ def _logo_uri():
 
 BRAND_NAME = _brand("BRAND_NAME", "AROS")
 ACCENT = _brand("BRAND_COLOR", "#FFFFFF")
-LOGO = _logo_uri()
+LIGHT = True  # lyst udtryk, samme sprog som Aros Influence. Den mørke udgave ligger i dashboard_moerk.py
+LOGO = (_logo_uri("logo_dark") if LIGHT else "") or _logo_uri("logo")
+OVERLAY = bool(st.query_params.get("overlay"))
 _icon = next((str(f) for f in (Path(__file__).parent / "assets").glob("icon.*")), None)
 st.set_page_config(page_title=f"Talentradar · {BRAND_NAME}", page_icon=_icon or "📡", layout="wide")
 
@@ -143,6 +145,70 @@ div[data-testid="stMetric"] { background: var(--glass); border: 1px solid var(--
 .footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--dim); font-size: .78rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 </style>
 """, unsafe_allow_html=True)
+
+LIGHT_CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap');
+:root { --line: rgba(11,11,11,.14); --dim: #6B6B66; --y: #F7F28B; --yt: #FBF8C9; --ink: #0B0B0B; }
+html, body, .stApp, [class*="css"] { font-family: "Inter Tight", "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
+.stApp { background: #fff; }
+section[data-testid="stSidebar"] { background: #F6F6F2; border-right: 1px solid var(--line); }
+section[data-testid="stSidebar"] h3 { font-family: inherit; font-weight: 700; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
+h1, h2, h3, h4 { font-family: inherit; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+h4 { font-size: 1.25rem; }
+.mast { border-bottom: 1px solid var(--ink); }
+.mast img { height: 46px; }
+.mast .prod { font-family: inherit; font-style: normal; font-weight: 700; font-size: 1.05rem; letter-spacing: -.01em; border-left: 1px solid var(--line); }
+.mast .upd { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #2E9E4F; margin-right: 8px; vertical-align: 1px; }
+.dot.old { background: #C98A00; }
+.lede { font-family: inherit; font-weight: 800; font-size: clamp(2rem, 3.6vw, 3.3rem); line-height: 1.04; letter-spacing: -.035em; }
+.lede em { font-style: normal; border: 0; background: linear-gradient(transparent 56%, var(--y) 56%); }
+.lede-sub { font-weight: 400; color: var(--dim); }
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); margin: 6px 0 30px; }
+.kpi { padding: 16px 18px; border-right: 1px solid var(--line); }
+.kpi:last-child { border-right: 0; }
+.kpi.hl { background: var(--yt); }
+.kpi .l { font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: var(--dim); }
+.kpi .n { font-size: 2.2rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; margin: 8px 0 2px; font-variant-numeric: tabular-nums; }
+.kpi .s { font-size: .76rem; color: var(--dim); }
+@media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi { border-bottom: 1px solid var(--line); } }
+.rdr { border: 1px solid var(--ink); border-radius: 6px; background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.rdr .sweep { background: conic-gradient(from 0deg, rgba(247,242,139,0) 0deg, rgba(247,242,139,0) 255deg, rgba(247,242,139,.4) 300deg, rgba(247,242,139,.85) 356deg, #F0EA5A 360deg); filter: none; }
+.rdr .blip { fill: var(--ink); } .rdr .blip.big { filter: none; }
+.rdr .ping { stroke: var(--ink); }
+.rdr .lab { fill: var(--ink); font-weight: 600; font-family: "Inter Tight", Arial, sans-serif; }
+.rdr .grid { stroke: rgba(11,11,11,.28); } .rdr .tick { stroke: rgba(11,11,11,.45); }
+.rdr .corner { color: var(--dim); text-transform: uppercase; letter-spacing: .12em; font-size: .58rem; font-weight: 600; }
+.bench { border-top: 1px solid var(--ink); }
+.row .rk { font-family: inherit; font-style: normal; font-weight: 700; font-size: 1.6rem; letter-spacing: -.03em; }
+.row .nm { font-family: inherit; font-weight: 700; font-size: 1.1rem; letter-spacing: -.01em; }
+.row .nm a { color: var(--ink); }
+.row .bar { height: 12px; background: var(--y); border-right: 2px solid var(--ink); }
+.row .bar::after { display: none; }
+.pill { border: 1px solid var(--ink); color: var(--ink); border-radius: 3px; font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; padding: 2px 8px; }
+.pill.mute, .pill.s-Ny { color: var(--dim); border-color: var(--line); }
+.pill.s-Møde { background: var(--y); }
+.pill.s-Kontrakt { background: var(--ink); color: #fff; }
+.pill.s-Afvist { color: var(--dim); border-color: var(--line); text-decoration: line-through; }
+.pill.s-Ikke { color: #9A9A94; border-color: #DDD; }
+.five { border: 1px solid var(--line); background: #fff; border-radius: 4px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.five .rk { font-family: inherit; font-style: normal; font-weight: 700; }
+.five .nm { font-family: inherit; font-weight: 700; } .five .nm a { color: var(--ink); }
+.demo { border: 1px dashed var(--ink); color: var(--ink); background: var(--yt); border-radius: 3px; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; }
+button[data-baseweb="tab"], button[data-baseweb="tab"] p { font-family: inherit !important; font-size: .74rem !important; font-weight: 700 !important; letter-spacing: .12em; text-transform: uppercase; }
+.rdr svg { z-index: 2; }
+div[data-baseweb="tab-highlight"] { background-color: var(--ink); height: 2px; }
+div[data-testid="stDataFrame"], div[data-testid="stMetric"] { border-radius: 4px; background: #fff; }
+.stButton > button, .stDownloadButton > button { border-radius: 3px; border: 1px solid var(--ink); color: var(--ink); background: #fff; font-weight: 600; }
+.stButton > button[kind="primary"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.footer { border-top: 1px solid var(--ink); align-items: center; }
+.footer img { height: 26px; width: auto; }
+</style>
+"""
+
+if LIGHT and not OVERLAY:
+    st.markdown(LIGHT_CSS, unsafe_allow_html=True)
 
 
 def radar_html(rows, updated=""):
@@ -261,7 +327,7 @@ if last_ts:
         _upd_short = datetime.fromisoformat(last_ts).astimezone().strftime("%d.%m kl. %H:%M")
     except Exception:
         _upd_short = ""
-if st.query_params.get("overlay"):
+if OVERLAY:
     st.markdown("""<style>section[data-testid="stSidebar"], header, .mast {display:none !important}
     .block-container {max-width: 560px; padding-top: 1rem;} .stApp {background:#000}</style>""", unsafe_allow_html=True)
     st.markdown(radar_html(rows, _upd_short), unsafe_allow_html=True)
@@ -276,10 +342,16 @@ if last_ts:
         updated = datetime.fromisoformat(last_ts).astimezone().strftime("%d-%m-%Y kl. %H:%M")
     except Exception:
         updated = last_ts
+_old = ""
+try:
+    if not last_ts or (datetime.now().astimezone() - datetime.fromisoformat(last_ts).astimezone()).total_seconds() > 86400:
+        _old = " old"
+except Exception:
+    _old = " old"
 _mark = (f'<img src="{LOGO}" alt="{html.escape(BRAND_NAME)}">' if LOGO
          else f'<div class="wordmark">{html.escape(BRAND_NAME)}</div>')
 st.markdown(f'<div class="mast"><div class="brand">{_mark}<div class="prod">Talentradar</div></div>'
-            f'<div class="upd">Opdateret {html.escape(updated)}</div></div>', unsafe_allow_html=True)
+            f'<div class="upd"><span class="dot{_old}"></span>Opdateret {html.escape(updated)}</div></div>', unsafe_allow_html=True)
 st.write("")
 
 if not rows:
@@ -305,6 +377,18 @@ if counts["Kontaktet"] or counts["Møde"] or counts["Kontrakt"]:
 st.markdown(f'<div class="hero"><div><h1 class="lede"><em>{html.escape(top["name"])}</em> vokser hurtigst lige nu, '
             f'med {_g(top)}.</h1><div class="lede-sub">{" ".join(_sub)}</div></div>{radar_html(rows, _upd_short)}</div>',
             unsafe_allow_html=True)
+
+_gtop = top["g30"] if top["g30"] is not None else top["g7"]
+_gunit = "følgere på 30 dage" if top["g30"] is not None else "følgere på 7 dage"
+_k = [("Kandidater", f"{len(rows)}", "på listen", ""),
+      ("Uden bureau", f"{n_free}", "hverken bureau eller mail i bio", ""),
+      ("Hurtigst", f"{_gtop:+,}".replace(",", ".") if _gtop is not None else "–", _gunit, " hl"),
+      ("Kontaktet", f"{counts['Kontaktet']}", "seneste 90 dage", ""),
+      ("Møder / kontrakter", f"{counts['Møde']} / {counts['Kontrakt']}", "seneste 90 dage", "")]
+if LIGHT:
+    st.markdown('<div class="kpis">' + "".join(
+        f'<div class="kpi{c}"><div class="l">{html.escape(l)}</div><div class="n">{n}</div><div class="s">{html.escape(sub)}</div></div>'
+        for l, n, sub, c in _k) + '</div>', unsafe_allow_html=True)
 
 tab_radar, tab_five, tab_pipe, tab_ex, tab_about = st.tabs(["Radar", "Ugens fem", "Pipeline", "Fravalgt", "Om"])
 
@@ -365,7 +449,7 @@ with tab_radar:
                 m[2].metric("Vækst 30 d", f"{r['g30']:+,}".replace(",", ".") if r["g30"] is not None else "–")
                 hist = pd.DataFrame({"Følgere": [t for _, t in r["history"]]},
                                     index=pd.to_datetime([d for d, _ in r["history"]]))
-                st.area_chart(hist, color="#FFFFFF", height=220)
+                st.area_chart(hist, color="#0B0B0B" if LIGHT else "#FFFFFF", height=220)
                 with st.expander("Bio"):
                     st.write(r["bio"] or "Ingen bio.")
                 st.caption("Tjek manuelt før kontakt: alder (18+) og forhold til spilreklame.")
@@ -454,4 +538,5 @@ with tab_about:
     st.caption(f"Logget ind som: {current_user()}")
 
 st.markdown(f'<div class="footer"><span>{html.escape(BRAND_NAME)} · Talentradar</span>'
-            f'<span>Data fra Twitchs officielle API · Kun til internt brug</span></div>', unsafe_allow_html=True)
+            f'<span>Data fra Twitchs officielle API · Kun til internt brug</span>'
+            + (f'<img src="{LOGO}" alt="">' if LOGO and LIGHT else '') + '</div>', unsafe_allow_html=True)
